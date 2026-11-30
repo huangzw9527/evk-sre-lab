@@ -1,0 +1,23 @@
+{
+  "index_patterns": [
+    "lab-logs-*"
+  ],
+  "template": {
+    "mappings": {
+      "properties": {
+        "@timestamp": {
+          "type": "date"
+        },
+        "index_id": {
+          "type": "keyword"
+        },
+        "log_type": {
+          "type": "keyword"
+        },
+        "http_status": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

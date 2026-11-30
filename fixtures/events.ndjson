@@ -1,0 +1,10 @@
+{"origin":{"cluster":"zone-a","topic":"lab-events","partition":0,"offset":9},"index_id":"checkout","log_type":"proxy","event_time":"2025-01-15T11:59:59Z","http_status":504}
+{"origin":{"cluster":"zone-a","topic":"lab-events","partition":0,"offset":10},"index_id":" Checkout ","log_type":"proxy","event_time":"2025-01-15T12:00:00Z","http_status":504}
+{"origin":{"cluster":"zone-a","topic":"lab-events","partition":0,"offset":11},"index_id":"checkout","log_type":"proxy","event_time":"2025-01-15T12:02:10Z","http_status":504}
+{"origin":{"cluster":"zone-b","topic":"lab-events","partition":0,"offset":10},"index_id":"checkout","log_type":"proxy","event_time":"2025-01-15T12:04:59Z","http_status":504}
+{"origin":{"cluster":"zone-b","topic":"lab-events","partition":0,"offset":10},"index_id":"checkout","log_type":"proxy","event_time":"2025-01-15T12:04:59Z","http_status":504}
+{"origin":{"cluster":"zone-b","topic":"lab-events","partition":0,"offset":11},"index_id":"catalog","log_type":"proxy","event_time":"2025-01-15T12:03:00Z","http_status":404}
+{"origin":{"cluster":"zone-a","topic":"lab-events","partition":0,"offset":12},"index_id":"checkout","log_type":"proxy","event_time":"2025-01-15T12:04:00Z","http_status":200}
+{"origin":{"cluster":"zone-a","topic":"lab-events","partition":0,"offset":13},"index_id":"unregistered","log_type":"proxy","event_time":"2025-01-15T12:03:20Z","http_status":504}
+{"origin":{"cluster":"zone-a","topic":"lab-events","partition":0,"offset":14},"index_id":"checkout","log_type":"proxy","event_time":"2025-01-15T12:05:00Z","http_status":504}
+{"origin":{"cluster":"zone-b","topic":"lab-events","partition":0,"offset":12},"index_id":"checkout","log_type":"application","event_time":"2025-01-15T12:04:10Z","message":"synthetic inventory refresh"}

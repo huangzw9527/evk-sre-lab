@@ -1,0 +1,8 @@
+__pycache__/
+.venv/
+.env
+*.pem
+*.key
+*.p12
+*.zip
+*.tar.gz

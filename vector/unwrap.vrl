@@ -1,0 +1,10 @@
+# Source decoding is bytes; only the Kafka client can populate k_* metadata.
+origin = {"cluster": .ingest_zone, "topic": .k_topic, "partition": .k_partition, "offset": .k_offset}
+raw = .message
+payload, err = parse_json(string(raw) ?? "")
+if err != null || !is_object(payload) {
+  . = {"origin": origin, "ingest_error": "invalid_payload", "message": raw}
+} else {
+  . = {"origin": origin, "index_id": payload.index_id, "log_type": payload.log_type,
+       "http_status": payload.http_status, "event_time": payload.event_time, "message": payload.message}
+}

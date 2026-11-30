@@ -1,0 +1,40 @@
+# The fixture supplies the metadata a regional consumer would obtain from Kafka.
+# JSON array encoding preserves field boundaries in the identity tuple.
+.document_key = sha2(encode_json([.origin.cluster, .origin.topic, .origin.partition, .origin.offset]), variant: "SHA-256")
+routes = {"checkout": "lab-logs-checkout", "catalog": "lab-logs-catalog"}
+route = downcase(strip_whitespace(string(.index_id) ?? ""))
+destination = get!(routes, [route])
+time, time_error = parse_timestamp(string(.event_time) ?? "", format: "%+")
+reason = ""
+if !includes(["zone-a", "zone-b"], .origin.cluster) || !is_string(.origin.topic) || .origin.topic == "" || !is_integer(.origin.partition) || !is_integer(.origin.offset) {
+  reason = "invalid_origin"
+} else if to_int!(.origin.partition) < 0 || to_int!(.origin.offset) < 0 {
+  reason = "invalid_origin"
+} else if .ingest_error == "invalid_payload" {
+  reason = "invalid_payload"
+} else if !is_string(destination) {
+  reason = "unknown_route"
+} else if time_error != null {
+  reason = "invalid_timestamp"
+}
+if reason == "" && .log_type == "proxy" {
+  status = to_int(.http_status) ?? 0
+  if !is_integer(.http_status) || status < 100 || status > 599 {
+    reason = "invalid_http_status"
+  }
+}
+.index_id = route
+if reason != "" {
+  .target_index = "lab-quarantine"
+  .quarantine_reason = reason
+  if reason == "invalid_origin" {
+    # Without complete source coordinates, distinct malformed samples may still differ.
+    .document_key = sha2(encode_json([.origin, .index_id, .log_type, .event_time, .http_status, .message]), variant: "SHA-256")
+  }
+} else {
+  .target_index = destination
+  ."@timestamp" = time
+}
+del(.timestamp)
+del(.source_type)
+del(.host)

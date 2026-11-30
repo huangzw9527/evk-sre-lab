@@ -1,0 +1,24 @@
+data_dir = "${LAB_DATA_DIR:?run the demo with lab.py}"
+[sources.replay]
+type = "stdin"
+decoding.codec = "json"
+
+[transforms.classify]
+type = "remap"
+inputs = ["replay"]
+file = "vector/classify.vrl"
+
+[sinks.bulk]
+type = "elasticsearch"
+inputs = ["classify"]
+endpoints = ["${LAB_BULK_ENDPOINT:?run the demo with lab.py}"]
+api_version = "v8"
+mode = "bulk"
+bulk.action = "index"
+bulk.index = "{{ target_index }}"
+id_key = "document_key"
+compression = "none"
+healthcheck.enabled = true
+batch.timeout_secs = 1
+request.concurrency = 1
+encoding.except_fields = ["target_index", "document_key"]

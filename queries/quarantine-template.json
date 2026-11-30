@@ -1,0 +1,12 @@
+{
+  "index_patterns": ["lab-quarantine"],
+  "template": {
+    "mappings": {
+      "dynamic": false,
+      "properties": {
+        "quarantine_reason": { "type": "keyword" },
+        "index_id": { "type": "keyword" }
+      }
+    }
+  }
+}

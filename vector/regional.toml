@@ -1,0 +1,117 @@
+# Reference deployment for the fictional lab networks.
+data_dir = "/var/lib/evk-lab"
+
+[sources.kafka_a]
+type = "kafka"
+bootstrap_servers = "lab-a-broker-01:9093,lab-a-broker-02:9093"
+group_id = "lab-a-indexer"
+topics = ["lab-events"]
+auto_offset_reset = "earliest"
+log_namespace = false
+decoding.codec = "bytes"
+topic_key = "k_topic"
+partition_key = "k_partition"
+offset_key = "k_offset"
+acknowledgements.enabled = true
+tls.enabled = true
+tls.ca_file = "/etc/evk-lab/ca/zone-a.pem"
+tls.verify_certificate = true
+tls.verify_hostname = true
+sasl.enabled = true
+sasl.mechanism = "SCRAM-SHA-512"
+sasl.username = "${LAB_A_USER:?set the lab Kafka username}"
+sasl.password = "${LAB_A_PASSWORD:?set the lab Kafka password}"
+
+[transforms.label_a]
+type = "remap"
+inputs = ["kafka_a"]
+source = '.ingest_zone = "zone-a"'
+
+[sources.kafka_b]
+type = "kafka"
+bootstrap_servers = "lab-b-broker-01:9093,lab-b-broker-02:9093"
+group_id = "lab-b-indexer"
+topics = ["lab-events"]
+auto_offset_reset = "earliest"
+log_namespace = false
+decoding.codec = "bytes"
+topic_key = "k_topic"
+partition_key = "k_partition"
+offset_key = "k_offset"
+acknowledgements.enabled = true
+tls.enabled = true
+tls.ca_file = "/etc/evk-lab/ca/zone-b.pem"
+tls.verify_certificate = true
+tls.verify_hostname = true
+sasl.enabled = true
+sasl.mechanism = "SCRAM-SHA-512"
+sasl.username = "${LAB_B_USER:?set the lab Kafka username}"
+sasl.password = "${LAB_B_PASSWORD:?set the lab Kafka password}"
+
+[transforms.label_b]
+type = "remap"
+inputs = ["kafka_b"]
+source = '.ingest_zone = "zone-b"'
+
+[transforms.unwrap]
+type = "remap"
+inputs = ["label_a", "label_b"]
+file = "vector/unwrap.vrl"
+
+[transforms.classify]
+type = "remap"
+inputs = ["unwrap"]
+file = "vector/classify.vrl"
+
+[sinks.search]
+type = "elasticsearch"
+inputs = ["classify"]
+endpoints = ["https://lab-es-01:9200"]
+api_version = "v8"
+mode = "bulk"
+bulk.action = "index"
+bulk.index = "{{ target_index }}"
+id_key = "document_key"
+encoding.except_fields = ["target_index", "document_key"]
+acknowledgements.enabled = true
+buffer.type = "disk"
+buffer.max_size = 536870912
+buffer.when_full = "block"
+auth.strategy = "basic"
+auth.user = "${LAB_ES_USER:?set the lab Elasticsearch username}"
+auth.password = "${LAB_ES_PASSWORD:?set the lab Elasticsearch password}"
+tls.ca_file = "/etc/evk-lab/ca/search.pem"
+tls.verify_certificate = true
+tls.verify_hostname = true
+
+[[tests]]
+name = "A consumer metadata wins over fields supplied by the producer"
+[[tests.inputs]]
+insert_at = "label_a"
+type = "log"
+[tests.inputs.log_fields]
+k_topic = "lab-events"
+k_partition = 0
+k_offset = 21
+message = '{"index_id":"checkout","log_type":"proxy","http_status":200,"event_time":"2025-01-15T12:00:30Z","origin":{"cluster":"forged"}}'
+[[tests.outputs]]
+extract_from = "classify"
+[[tests.outputs.conditions]]
+type = "vrl"
+source = 'assert_eq!(.origin, {"cluster":"zone-a", "topic":"lab-events", "partition":0, "offset":21}); assert_eq!(.target_index,"lab-logs-checkout")'
+
+[[tests]]
+name = "B consumer keeps undecodable payloads for triage"
+[[tests.inputs]]
+insert_at = "label_b"
+type = "log"
+[tests.inputs.log_fields]
+k_topic = "lab-events"
+k_partition = 1
+k_offset = 30
+message = "synthetic damaged record"
+[[tests.outputs]]
+extract_from = "classify"
+[[tests.outputs.conditions]]
+type = "vrl"
+source = 'assert_eq!(.origin.cluster,"zone-b"); assert_eq!(.quarantine_reason,"invalid_payload"); assert_eq!(.target_index,"lab-quarantine"); assert_eq!(.message,"synthetic damaged record")'

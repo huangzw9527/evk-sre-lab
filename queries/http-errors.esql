@@ -1,0 +1,6 @@
+FROM lab-logs-*
+| WHERE @timestamp >= NOW() - 5 minutes AND @timestamp < NOW()
+| WHERE log_type == "proxy" AND http_status IN (404, 504)
+| STATS hits = COUNT(*) BY index_id, http_status
+| WHERE hits >= 3
+| SORT hits DESC

@@ -1,0 +1,91 @@
+{
+  "zones": {
+    "core": "192.168.100.0/24",
+    "zone-a": "192.168.101.0/24",
+    "zone-b": "192.168.102.0/24"
+  },
+  "hosts": {
+    "lab-agg-01": "192.168.100.20",
+    "lab-es-01": "192.168.100.30",
+    "lab-ui-01": "192.168.100.40",
+    "lab-ops-01": "192.168.100.50",
+    "lab-a-broker-01": "192.168.101.11",
+    "lab-a-broker-02": "192.168.101.12",
+    "lab-a-agent-01": "192.168.101.21",
+    "lab-b-broker-01": "192.168.102.11",
+    "lab-b-broker-02": "192.168.102.12",
+    "lab-b-agent-01": "192.168.102.21"
+  },
+  "listeners": {
+    "zone-a": [
+      "lab-a-broker-01",
+      "lab-a-broker-02"
+    ],
+    "zone-b": [
+      "lab-b-broker-01",
+      "lab-b-broker-02"
+    ]
+  },
+  "flows": [
+    {
+      "from": "lab-a-agent-01",
+      "to": [
+        "lab-a-broker-01",
+        "lab-a-broker-02"
+      ],
+      "tcp": 9093,
+      "purpose": "A 区采集写入"
+    },
+    {
+      "from": "lab-b-agent-01",
+      "to": [
+        "lab-b-broker-01",
+        "lab-b-broker-02"
+      ],
+      "tcp": 9093,
+      "purpose": "B 区采集写入"
+    },
+    {
+      "from": "lab-agg-01",
+      "to": [
+        "lab-a-broker-01",
+        "lab-a-broker-02"
+      ],
+      "tcp": 9093,
+      "purpose": "中心消费 A 区"
+    },
+    {
+      "from": "lab-agg-01",
+      "to": [
+        "lab-b-broker-01",
+        "lab-b-broker-02"
+      ],
+      "tcp": 9093,
+      "purpose": "中心消费 B 区"
+    },
+    {
+      "from": "lab-agg-01",
+      "to": [
+        "lab-es-01"
+      ],
+      "tcp": 9200,
+      "purpose": "写入索引"
+    },
+    {
+      "from": "lab-ui-01",
+      "to": [
+        "lab-es-01"
+      ],
+      "tcp": 9200,
+      "purpose": "Kibana 查询"
+    },
+    {
+      "from": "lab-ops-01",
+      "to": [
+        "lab-ui-01"
+      ],
+      "tcp": 5601,
+      "purpose": "浏览器查询"
+    }
+  ]
+}
