@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+from time import perf_counter
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
@@ -103,8 +104,12 @@ def check_config():
 
 
 def replay(rows, binary=None, retry_once=False):
-    binary = vector_binary(binary)
     capture = Capture(retry_once=retry_once)
+    run_vector(capture, vector_binary(binary), input_bytes=rows)
+    return capture
+
+
+def run_vector(capture, binary, *, input_bytes=None, input_file=None, timeout=35):
     with tempfile.TemporaryDirectory() as state, HTTPServer(("localhost", 0), Receiver) as server:
         server.capture = capture
         worker = threading.Thread(target=server.serve_forever, daemon=True)
@@ -113,17 +118,19 @@ def replay(rows, binary=None, retry_once=False):
                    LAB_BULK_ENDPOINT=f"http://localhost:{server.server_port}",
                    NO_PROXY="localhost", no_proxy="localhost")
         try:
+            start = perf_counter()
             result = subprocess.run(
-                [binary, "--config", "vector/lab.toml"], cwd=ROOT, env=env, input=rows,
-                capture_output=True, timeout=35, check=False,
+                [binary, "--config", "vector/lab.toml"], cwd=ROOT, env=env,
+                stdin=input_file, input=input_bytes, capture_output=True, timeout=timeout, check=False,
             )
+            elapsed = perf_counter() - start
         finally:
             server.shutdown()
             worker.join()
         if result.returncode or capture.writes == 0:
             raise RuntimeError("Vector failed to deliver the bulk requests.\n"
                                + result.stderr.decode(errors="replace")[-3000:])
-    return capture
+    return elapsed
 
 
 def evaluate(documents, end=WINDOW_END, minutes=5, threshold=3):

@@ -1,6 +1,30 @@
-# EVK · 跨网段日志平台 SRE 实验
+# EVK 日志平台 · 运维控制台与跨区域采集
 
-两个区域各有一套 Kafka，中心区的 Vector 需要越过防火墙消费日志，再写入 Elasticsearch，供 Kibana 查询。这个仓库把三个值班问题做成了可复现的实验：为什么 Broker 连得上却消费不全？同一条日志重放后，告警会多算一次吗？搜索端短暂限流时，采集链路会怎样？
+EVK 将探针交付、路由核对、Kibana 数据视图和日志告警集中到一个运维控制台。业务主机的日志由 Vector Agent 写入区域 Kafka，再由中心 Aggregator 批量写入 Elasticsearch。增加采集主机或扩大日志流量时，控制台任务与数据写入可以独立扩展。
+
+**[打开 EVK 控制台演示 ↗](https://huangzw9527.github.io/evk-sre-lab/)**　·　[控制台功能与设计](docs/console-design.md)　·　[容量与压测报告](docs/capacity.md)
+
+[![EVK 控制台公开演示，显示探针任务、版本检查与最近执行回执](docs/console-preview.png)](https://huangzw9527.github.io/evk-sre-lab/)
+
+## 用控制台完成一次探针交付
+
+1. 打开「生成采集探针」，选择区域 B 和应用日志。核对采集主机、所属区域和目标索引后，生成演示清单。
+2. 在「执行历史」打开回执，在「探针包管理」下载 JSON。清单可回收和恢复，任务记录独立保留。
+3. 打开「配置数据」区分候选批次与已发布版本，或在任务台预览 Kibana 数据视图和 HTTP 告警命中情况。
+
+原项目的 Python 后端负责探针出包、任务协调、历史与产物管理。这个公开交互版使用合成主机、路由和回执，在浏览器内重现操作流程。
+
+## 大流量设计与实测结果
+
+| 拿什么验证 | 结果与边界 |
+| --- | --- |
+| 单机真实 Vector 回放 | 每轮 100 万条，连续执行 3 轮。真实 VRL 路由与 Elasticsearch sink 向本机 HTTP Bulk 校验端发出写入请求。中位数 **17,604 条/秒**，每轮均完整核对 100 万个来源坐标、文档 ID 与目标索引。 |
+| 跨区域扩展 | 区域 Kafka 削峰，中心 Aggregator 按消费组和分区扩展，ES 通过 Bulk 写入。端到端容量还要实测跨区带宽、热点分区、ES 拒绝率及可搜索延迟。 |
+| 高峰恢复预算 | 示例目标为每秒 20 万条、平均 1 KiB，下游停止 10 分钟约积压 114.4 GiB；若要在 20 分钟内追平，恢复期需处理每秒 30 万条。此行用于容量规划。 |
+
+[逐轮实测与复跑命令](docs/capacity.md) · [原始 JSON](docs/benchmark.json) · [交互容量计算器](https://huangzw9527.github.io/evk-sre-lab/#capacity)
+
+## 可复现的故障演练
 
 | 演示 | 可以看到什么 |
 | --- | --- |
@@ -64,7 +88,7 @@ python lab.py check-config
 python -m unittest discover -s tests -v
 ```
 
-第一条命令让接收端只对首个请求返回一次 429。预期出现 `HTTP 429 injected=1  accepted actions after retry=10`。后两条命令分别检查双区域配置并运行 2 项 Vector 测试，再运行 9 项 Python 回归测试。
+第一条命令让接收端只对首个请求返回一次 429。预期出现 `HTTP 429 injected=1  accepted actions after retry=10`。后两条命令分别检查双区域配置并运行 2 项 Vector 测试，再运行 12 项 Python 回归测试。
 
 ## 设计与代码入口
 
