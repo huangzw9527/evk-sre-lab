@@ -1,9 +1,10 @@
-"use strict";
+import { alertPage } from "./alert-page.mjs";
 const page = document.querySelector("#page");
 const dialog = document.querySelector("#dialog");
 const fmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const names = {
   tasks: "任务台",
+  alerts: "告警管理",
   history: "执行历史",
   packages: "探针包管理",
   config: "配置数据",
@@ -138,7 +139,7 @@ function section(title, link = "") {
   return `<div class="section-head"><h2>${title}</h2>${link}</div>`;
 }
 function table(cols, data) {
-  return `<div class="tablewrap"><table><thead><tr>${cols.map((c) => "<th>" + c + "</th>").join("")}</tr></thead><tbody>${data.length ? data.map((row) => "<tr>" + row.map((x) => "<td>" + x + "</td>").join("") + "</tr>").join("") : `<tr><td colspan="${cols.length}">当前列表为空</td></tr>`}</tbody></table></div>`;
+  return `<div class="tablewrap"><table><thead><tr>${cols.map((c) => "<th>" + c + "</th>").join("")}</tr></thead><tbody>${data.length ? data.map((row) => "<tr>" + row.map((x, i) => '<td data-label="' + escapeText(cols[i]) + '">' + x + "</td>").join("") + "</tr>").join("") : `<tr><td colspan="${cols.length}">当前列表为空</td></tr>`}</tbody></table></div>`;
 }
 function status(s) {
   return `<span class="status">${s}</span>`;
@@ -167,7 +168,7 @@ function showTasks() {
     ) +
     `<div class="hero"><div class="hero-main"><span class="kicker">日志采集链路</span><h2>双区域汇聚写入</h2><div class="flow"><span>Vector Agent</span><b>→</b><span>Kafka A / B</span><b>→</b><span>Aggregator</span><b>→</b><span>ES</span></div></div>
   <div class="hero-stat"><span class="kicker">本地 Vector 回放 · 吞吐中位数</span><div><strong>${rate}</strong><small>events/s</small></div><a href="#capacity">查看压测条件与逐轮数据 ↗</a></div></div>` +
-    section("运维任务库") +
+    section("运维任务库", '<a href="#alerts">告警管理 · 试发与维护恢复 ↗</a>') +
     `<div class="cards">${Object.entries(tasks)
       .map(
         ([k, t]) =>
@@ -310,6 +311,7 @@ function estimate() {
     metric("恢复吞吐要求", fmt.format(rate * (1 + pause / recover)) + " EPS") +
     "</div>";
 }
+const renderAlerts = alertPage({ page, dialog, heading, section, table, escapeText, openDialog });
 function render() {
   const k = route();
   document.querySelector("#where").textContent = names[k];
@@ -319,6 +321,7 @@ function render() {
   }
   page.innerHTML = {
     tasks: showTasks,
+    alerts: renderAlerts,
     history: historyPage,
     packages,
     config,

@@ -113,16 +113,19 @@ nav a:before {
   text-align: center;
   content: "▦";
 }
-nav a:nth-child(2):before {
+nav a[href="#alerts"]:before {
+  content: "⌁";
+}
+nav a[href="#history"]:before {
   content: "◷";
 }
-nav a:nth-child(3):before {
+nav a[href="#packages"]:before {
   content: "▤";
 }
-nav a:nth-child(4):before {
+nav a[href="#config"]:before {
   content: "≡";
 }
-nav a:nth-child(5):before {
+nav a[href="#capacity"]:before {
   content: "↗";
 }
 nav a:hover {
@@ -604,4 +607,62 @@ code {
   .content {
     padding-inline: 14px;
   }
+}
+
+/* HTTP alert rehearsal */
+.lab-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  background: #183c40;
+  color: #f3faf3;
+  border-radius: 10px;
+}
+.lab-banner h2 { margin-top: 6px; }
+.lab-banner label { display: grid; gap: 6px; font-size: 12px; }
+.lab-banner select { width: 100%; font-size: 14px; }
+.alert-lab button:disabled {
+  cursor: not-allowed;
+  background: #f3f5f3;
+  color: #667774;
+  border-color: var(--line);
+}
+.alert-lab .hold { color: #864915; background: #fff1db; }
+.alert-lab .section-head { gap: 10px; flex-wrap: wrap; }
+.alert-lab .tablewrap { background: white; }
+.lab-hint, .lab-result, .alert-lab details {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.lab-result {
+  border-left: 3px solid var(--teal);
+  padding: 8px 12px;
+  color: #185e52;
+  background: #edf5f1;
+}
+.alert-lab summary { cursor: pointer; color: var(--teal); }
+@media (max-width: 600px) {
+  .lab-banner label { width: 100%; }
+  .alert-lab .panel { padding: 10px; }
+  .alert-lab .actions button { flex: 1 1 145px; }
+  .alert-lab h2 { font-size: 17px; }
+}
+@media (max-width: 980px) {
+  .alert-lab tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 4px; }
+  .alert-lab tr + tr { border-top: 1px solid var(--line); }
+  .alert-lab thead { position: absolute; clip-path: inset(100%); width: 1px; height: 1px; overflow: hidden; }
+  .alert-lab table, .alert-lab tbody { display: block; }
+  .alert-lab td { white-space: normal; border: none; padding: 0; overflow-wrap: anywhere; }
+  .alert-lab td::before {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    content: attr(data-label);
+    margin-bottom: 4px;
+  }
+  .alert-lab td button { padding-block: 5px; }
 }

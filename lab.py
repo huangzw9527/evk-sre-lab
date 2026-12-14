@@ -62,7 +62,12 @@ class Receiver(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if urlsplit(self.path).path in ("/", "/_cluster/health"):
-            self.reply(200, {"status": "green", "version": {"number": "8.0.0"}})
+            try:
+                self.reply(200, {"status": "green", "version": {"number": "8.0.0"}})
+            except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+                # Vector can cancel its health probe when a short replay exits.
+                # Bulk responses must still surface any transport errors.
+                return
         else:
             self.reply(404, {})
 
