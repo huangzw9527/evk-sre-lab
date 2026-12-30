@@ -1,3 +1,4 @@
+import { verificationPage } from "./verification-page.mjs";
 import { alertPage } from "./alert-page.mjs";
 const page = document.querySelector("#page");
 const dialog = document.querySelector("#dialog");
@@ -5,6 +6,7 @@ const fmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const names = {
   tasks: "任务台",
   alerts: "告警管理",
+  verify: "告警验收",
   history: "执行历史",
   packages: "探针包管理",
   config: "配置数据",
@@ -311,6 +313,7 @@ function estimate() {
     metric("恢复吞吐要求", fmt.format(rate * (1 + pause / recover)) + " EPS") +
     "</div>";
 }
+const renderVerify = verificationPage({ page, heading, section, table });
 const renderAlerts = alertPage({ page, dialog, heading, section, table, escapeText, openDialog });
 function render() {
   const k = route();
@@ -322,6 +325,7 @@ function render() {
   page.innerHTML = {
     tasks: showTasks,
     alerts: renderAlerts,
+    verify: renderVerify,
     history: historyPage,
     packages,
     config,

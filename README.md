@@ -2,7 +2,7 @@
 
 EVK 将探针交付、路由核对、Kibana 数据视图和日志告警集中到一个运维控制台。业务主机的日志由 Vector Agent 写入区域 Kafka，再由中心 Aggregator 批量写入 Elasticsearch。增加采集主机或扩大日志流量时，控制台任务与数据写入可以独立扩展。
 
-**[打开 EVK 控制台演示 ↗](https://huangzw9527.github.io/evk-sre-lab/)**　·　[告警管理演练](https://huangzw9527.github.io/evk-sre-lab/#alerts)　·　[控制台功能与设计](docs/console-design.md)　·　[容量与压测报告](docs/capacity.md)
+**[打开 EVK 控制台演示 ↗](https://huangzw9527.github.io/evk-sre-lab/)**　·　[关键字与超时验收](https://huangzw9527.github.io/evk-sre-lab/#verify)　·　[告警管理演练](https://huangzw9527.github.io/evk-sre-lab/#alerts)　·　[控制台功能与设计](docs/console-design.md)　·　[容量与压测报告](docs/capacity.md)
 
 [![EVK 控制台公开演示，显示探针任务、版本检查与最近执行回执](docs/console-preview.png)](https://huangzw9527.github.io/evk-sre-lab/)
 
@@ -13,6 +13,18 @@ EVK 将探针交付、路由核对、Kibana 数据视图和日志告警集中到
 3. 打开「配置数据」区分候选批次与已发布版本，或在任务台预览 Kibana 数据视图和 HTTP 告警命中情况。
 
 原项目的 Python 后端负责探针出包、任务协调、历史与产物管理。这个公开交互版使用合成主机、路由和回执，在浏览器内重现操作流程。
+
+## 告警验收演练
+
+[打开关键字与超时演练](https://huangzw9527.github.io/evk-sre-lab/#verify)。同一份合成日志可以回答三个问题。
+
+1. **两条短语是否算两次？** 在 12:15 UTC 选择「连接异常」。事件 a 同时出现两个短语，事件 b 又被重放一次。按文档去重后，两个事件达到阈值。
+2. **为什么收到了试发，业务却没有命中？** 切换到「内存不足」。此时命中数为 0。勾选「模拟响应超时」，确认模拟试发，先核对本次回执，再确认目标群收件。切回「连接异常」，核对两个接收组的状态相互独立。
+3. **等于耗时门槛会计数吗？** 选择「代理超时」。1500 ms 不计入，1501 ms 计入。把检查时刻切换到 12:16，12:15 的事件进入窗口，超限次数从 1 增至 2。
+
+演练仅在浏览器内运行。模拟试发不会修改样本、联系机器人或产生业务日志。刷新可清空本次状态。
+
+[![关键字、超时与模拟群收件演练](docs/verification-preview.png)](https://huangzw9527.github.io/evk-sre-lab/#verify)
 
 ## 告警演练：升级后，哪些推送可以恢复？
 
@@ -138,7 +150,7 @@ python -m unittest discover -s tests -v
 浏览器演练的规则与状态转换可用 Node.js 20 及以上单独验证，无需安装 npm 依赖。浏览网页无需 Node.js。
 
 ```bash
-node --test tests/alerts.test.mjs
+node --test tests/alerts.test.mjs tests/verification.test.mjs
 ```
 
 ## 设计与代码入口
